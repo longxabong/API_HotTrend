@@ -1,7 +1,159 @@
 ﻿@page "/"
+@using SocialMediaTrends.Models
+@inject SocialMediaService SocialService
 
-<h1>Hello, world!</h1>
+<div class="ht-hero p-4 p-lg-5 mb-4 ht-glass">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h1 class="display-5 fw-bold mb-3">
+                Bắt trúng mạch <span class="text-primary">Hot Trend</span> hôm nay
+            </h1>
+            <p class="lead text-secondary mb-4">
+                Tổng hợp chủ đề đang được thảo luận nhiều nhất trên Hacker News.
+            </p>
+            <NavLink href="trending" class="btn btn-primary btn-lg">
+                <i class="bi bi-lightning-charge me-2"></i>Xem ngay
+            </NavLink>
+        </div>
 
-Welcome to your new app.
+        <div class="col-lg-5">
+            <div class="card ht-glass shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-stars me-2"></i>Top nhanh
+                    </h5>
+                    @if (top3 == null)
+                    {
+                        <Loading />
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var t in top3!)
+                            {
+                                <li class="list-group-item bg-transparent">
+                                    <a class="text-decoration-none" href="#" @onclick="(() => OpenModal(t))">
+                                        @t.Title
+                                    </a>
+                                    <div class="small text-secondary">▲ @t.Score • @t.By</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-<SurveyPrompt Title="How is Blazor working for you?" />
+<section class="py-2">
+    <h2 class="h4 mb-3">Bài nổi bật</h2>
+    @if (latest == null)
+    {
+        <Loading />
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var item in latest!)
+            {
+                <div class="col-12 col-md-6 col-lg-4">
+                    <!-- Bấm vào card để mở modal, KHÔNG còn mở tab mới -->
+                    <TopicCard Topic="item" OnClick="(() => OpenModal(item))" />
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@if (selectedTopic != null)
+{
+    <!-- Modal giống Trending -->
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content shadow-lg">
+                <div class="modal-header">
+                    <h5 class="modal-title">@selectedTopic.Title</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-1"><strong>Tác giả:</strong> @selectedTopic.By</p>
+                    <p class="mb-3"><strong>Điểm:</strong> @selectedTopic.Score</p>
+
+                    @if (!string.IsNullOrEmpty(selectedTopic.Text))
+                    {
+                        <div class="p-2 border rounded mb-3" style="max-height:220px; overflow:auto;">
+                            @((MarkupString)selectedTopic.Text)
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(selectedTopic.Url))
+                    {
+                        <a href="@selectedTopic.Url" target="_blank" class="btn btn-primary mb-3">
+                            Đọc bài gốc →
+                        </a>
+                    }
+
+                    <h6 class="mt-2">💬 Bình luận</h6>
+                    @if (isLoadingComments)
+                    {
+                        <Loading />
+                    }
+                    else if (comments?.Any() == true)
+                    {
+                        <ul class="list-group">
+                            @foreach (var c in comments)
+                            {
+                                <li class="list-group-item">
+                                    <small class="text-muted">👤 @c.By</small><br />
+                                    @((MarkupString)c.Text)
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Chưa có bình luận.</p>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseModal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    List<HackerNewsTopic>? latest;
+    List<HackerNewsTopic>? top3;
+
+    // state cho modal
+    HackerNewsTopic? selectedTopic;
+    List<HackerNewsComment>? comments;
+    bool isLoadingComments;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await SocialService.GetHackerNewsTrendingAsync();
+        all = all.OrderByDescending(x => x.Score).ToList();
+
+        latest = all.Take(9).ToList();
+        top3   = all.Take(3).ToList();
+    }
+
+    private async void OpenModal(HackerNewsTopic topic)
+    {
+        selectedTopic = topic;
+        isLoadingComments = true;
+        comments = await SocialService.GetCommentsAsync(topic);
+        isLoadingComments = false;
+        StateHasChanged();
+    }
+
+    private void CloseModal()
+    {
+        selectedTopic = null;
+        comments = null;
+    }
+}

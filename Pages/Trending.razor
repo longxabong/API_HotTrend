@@ -1,93 +1,97 @@
 @page "/trending"
+@using Microsoft.AspNetCore.Components.Web
 @inject SocialMediaService SocialService
 
-<h3 class="mb-4">🔥 Trending Topics of Hacker News</h3>
+<h1 class="h3 mb-3"><i class="bi bi-lightning-charge me-2"></i>Đang hot</h1>
 
-<!-- Favorite section -->
 @if (favoriteTopics?.Any() == true)
 {
-    <h5 class="mt-3 mb-2">⭐ Bài viết yêu thích</h5>
-    <div class="row">
-        @foreach (var t in favoriteTopics)
-        {
-            <div class="col-md-6 mb-3">
-                <div class="card h-100 border-warning shadow-sm" style="cursor:pointer" @onclick="() => OpenModal(t)">
-                    <div class="card-body">
-                        <h5 class="card-title">@t.Title</h5>
-                        <p class="card-text">
-                            <small class="text-muted">
-                                👤 @t.By | ⭐ @t.Score điểm
-                            </small>
-                        </p>
-                    </div>
-                </div>
+    <div class="card ht-glass mb-3">
+        <div class="card-body">
+            <h5 class="card-title mb-3">⭐ Bài viết yêu thích</h5>
+            <div class="row g-3">
+    @foreach (var t in favoriteTopics)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="position-relative">
+                <TopicCard Topic="t" OnClick="(() => OpenModal(t))" />
+                <button class="btn btn-sm position-absolute top-0 end-0 m-2 btn-warning"
+                        @onclick:stopPropagation @onclick="() => ToggleFavorite(t)">
+                    <i class="bi bi-star-fill"></i>
+                </button>
             </div>
-        }
+        </div>
+    }
+</div>
+
+        </div>
     </div>
 }
 
-<!-- Search box -->
-<div class="input-group mb-3">
-    <input type="text" class="form-control" placeholder="Tìm kiếm topic..." @bind="searchKeyword" @bind:event="oninput"
-        @onkeydown="CheckEmptySearch" />
-    <button class="btn btn-primary" @onclick="ApplySearch">Tìm</button>
+
+<div class="card ht-glass mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="text" class="form-control" placeholder="Tìm theo tiêu đề..."
+                       @bind="searchKeyword" @bind:event="oninput" @onkeydown="CheckEmptySearch" />
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @bind="sortBy">
+                    <option value="score">Sắp xếp: Điểm (cao → thấp)</option>
+                    <option value="title">Theo A → Z</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-grid gap-2 d-md-flex justify-content-md-end">
+                <button type="button" class="btn btn-primary" @onclick="ApplySearch">
+                    <i class="bi bi-funnel me-1"></i>Lọc
+                </button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="ResetFilter">
+                    Đặt lại
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 @if (filteredTopics == null)
 {
-    <p>Loading...</p>
+    <Loading />
 }
 else if (!filteredTopics.Any())
 {
-    <p>Không tìm thấy topic nào.</p>
+    <div class="alert alert-warning">Không có kết quả phù hợp.</div>
 }
 else
 {
-    <div class="container-fluid">
-
-        <div class="row">
-            @foreach (var t in GetPagedTopics())
-            {
-                <div class="col-md-6 mb-3">
-                    <div class="card h-100 shadow-sm" style="cursor:pointer" @onclick="() => OpenModal(t)">
-                        <div class="card-body">
-                            <h5 class="card-title">@t.Title</h5>
-                            <p class="card-text">
-                                <small class="text-muted">
-                                    👤 @t.By | ⭐ @t.Score điểm
-                                </small>
-                            </p>
-                            <p class="card-text text-truncate">
-                                @((MarkupString)(t.Text ?? ""))
-                            </p>
-                        </div>
-                        <div class="card-footer text-end">
-                            <button class="btn btn-sm @(IsFavorite(t) ? "btn-warning" : "btn-outline-secondary")"
-                                @onclick:stopPropagation @onclick="() => ToggleFavorite(t)">
-                                ⭐ @(IsFavorite(t) ? "Bỏ thích" : "Yêu thích")
-                            </button>
-                        </div>
-                    </div>
+    <div class="row g-3">
+        @foreach (var t in GetPagedTopics())
+        {
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="position-relative">
+                    <TopicCard Topic="t" OnClick="(() => OpenModal(t))" />
+                    <button class="btn btn-sm position-absolute top-0 end-0 m-2
+                                   @(IsFavorite(t) ? "btn-warning" : "btn-outline-secondary")"
+                            @onclick:stopPropagation @onclick="() => ToggleFavorite(t)">
+                        <i class="bi bi-star-fill"></i>
+                    </button>
                 </div>
-
-            }
-        </div>
+            </div>
+        }
     </div>
 
-    <!-- Pagination -->
     <div class="d-flex justify-content-between align-items-center mt-3">
         <button class="btn btn-outline-primary" @onclick="PrevPage" disabled="@(currentPage == 1)">
             ← Trang trước
         </button>
         <span>Trang @currentPage / @((int)Math.Ceiling((double)filteredTopics.Count / pageSize))</span>
         <button class="btn btn-outline-primary" @onclick="NextPage"
-            disabled="@(currentPage >= Math.Ceiling((double)filteredTopics.Count / pageSize))">
+                disabled="@(currentPage >= Math.Ceiling((double)filteredTopics.Count / pageSize))">
             Trang sau →
         </button>
     </div>
 }
 
-<!-- Modal -->
 @if (selectedTopic != null)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
@@ -98,25 +102,27 @@ else
                     <button type="button" class="btn-close" @onclick="CloseModal"></button>
                 </div>
                 <div class="modal-body">
-                    <p><strong>Tác giả:</strong> @selectedTopic.By</p>
-                    <p><strong>Điểm:</strong> @selectedTopic.Score</p>
+                    <p class="mb-1"><strong>Tác giả:</strong> @selectedTopic.By</p>
+                    <p class="mb-3"><strong>Điểm:</strong> @selectedTopic.Score</p>
 
                     @if (!string.IsNullOrEmpty(selectedTopic.Text))
                     {
-                        <div class="p-2 border rounded mb-3" style="max-height:200px; overflow:auto;">
+                        <div class="p-2 border rounded mb-3" style="max-height:220px; overflow:auto;">
                             @((MarkupString)selectedTopic.Text)
                         </div>
                     }
 
-                    <a href="@selectedTopic.Url" target="_blank" class="btn btn-primary mb-3">
-                        Đọc bài gốc →
-                    </a>
+                    @if (!string.IsNullOrWhiteSpace(selectedTopic.Url))
+                    {
+                        <a href="@selectedTopic.Url" target="_blank" class="btn btn-primary mb-3">
+                            Đọc bài gốc →
+                        </a>
+                    }
 
-                    <!-- Comment section -->
-                    <h6>💬 Bình luận</h6>
+                    <h6 class="mt-2">💬 Bình luận</h6>
                     @if (isLoadingComments)
                     {
-                        <p>⏳ Đang tải bình luận...</p>
+                        <Loading />
                     }
                     else if (comments?.Any() == true)
                     {
@@ -144,81 +150,73 @@ else
 }
 
 @code {
-    private List<HackerNewsTopic> topics;
-    private List<HackerNewsTopic> filteredTopics;
-    private HackerNewsTopic selectedTopic;
+    private List<HackerNewsTopic> topics = new();
+    private List<HackerNewsTopic> filteredTopics = new();
+
     private List<HackerNewsTopic> favoriteTopics = new();
+
     private string searchKeyword = string.Empty;
+    private string sortBy = "score";
 
-    // Comment state
-    private List<HackerNewsComment> comments;
+    private List<HackerNewsComment>? comments;
     private bool isLoadingComments;
+    private HackerNewsTopic? selectedTopic;
 
-    // Pagination
     private int currentPage = 1;
-    private int pageSize = 10;
-
-    private IEnumerable<HackerNewsTopic> GetPagedTopics()
-    {
-        return filteredTopics
-        .Skip((currentPage - 1) * pageSize)
-        .Take(pageSize);
-    }
-
-    private void NextPage()
-    {
-        if ((currentPage * pageSize) < filteredTopics.Count)
-            currentPage++;
-    }
-
-    private void PrevPage()
-    {
-        if (currentPage > 1)
-            currentPage--;
-    }
+    private int pageSize = 9;
 
     protected override async Task OnInitializedAsync()
     {
         topics = await SocialService.GetHackerNewsTrendingAsync();
-        topics = topics.OrderByDescending(t => t.Score).ToList();
+        topics = Sort(topics);
         filteredTopics = topics;
     }
 
     private void ApplySearch()
     {
-        if (string.IsNullOrWhiteSpace(searchKeyword))
-        {
-            filteredTopics = topics;
-        }
-        else
-        {
-            filteredTopics = topics
-            .Where(t => t.Title != null &&
-            t.Title.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        }
-        currentPage = 1; // reset về trang 1 khi tìm kiếm
+        var baseList = string.IsNullOrWhiteSpace(searchKeyword)
+            ? topics
+            : topics.Where(t => t.Title?.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase) == true).ToList();
+
+        filteredTopics = Sort(baseList);
+        currentPage = 1;
     }
 
-    private void CheckEmptySearch(KeyboardEventArgs e)
+    private void ResetFilter()
     {
-        if (string.IsNullOrWhiteSpace(searchKeyword))
+        searchKeyword = string.Empty;
+        sortBy = "score";
+        filteredTopics = Sort(topics);
+        currentPage = 1;
+    }
+
+    private List<HackerNewsTopic> Sort(List<HackerNewsTopic> list)
+        => sortBy switch
         {
-            filteredTopics = topics;
-            currentPage = 1;
-        }
+            "title" => list.OrderBy(t => t.Title).ToList(),
+            _ => list.OrderByDescending(t => t.Score).ToList()
+        };
+
+    private IEnumerable<HackerNewsTopic> GetPagedTopics()
+        => filteredTopics.Skip((currentPage - 1) * pageSize).Take(pageSize);
+
+    private void NextPage()
+    {
+        if ((currentPage * pageSize) < filteredTopics.Count) currentPage++;
+    }
+    private void PrevPage()
+    {
+        if (currentPage > 1) currentPage--;
     }
 
     private async void OpenModal(HackerNewsTopic topic)
     {
         selectedTopic = topic;
         isLoadingComments = true;
-        var allComments = await SocialService.GetCommentsAsync(topic);
-        comments = allComments?.Take(5).ToList();
+        comments = await SocialService.GetCommentsAsync(topic);
         isLoadingComments = false;
         StateHasChanged();
     }
-
     private void CloseModal()
     {
         selectedTopic = null;
@@ -228,17 +226,21 @@ else
     private void ToggleFavorite(HackerNewsTopic topic)
     {
         if (IsFavorite(topic))
-        {
             favoriteTopics.RemoveAll(f => f.Url == topic.Url && f.Title == topic.Title);
-        }
         else
-        {
             favoriteTopics.Add(topic);
-        }
     }
-
     private bool IsFavorite(HackerNewsTopic topic)
+        => favoriteTopics.Any(f => f.Url == topic.Url && f.Title == topic.Title);
+
+    // Reset khi xóa hết ký tự trong ô tìm kiếm
+    private void CheckEmptySearch(KeyboardEventArgs _)
     {
-        return favoriteTopics.Any(f => f.Url == topic.Url && f.Title == topic.Title);
+        if (string.IsNullOrWhiteSpace(searchKeyword))
+        {
+            filteredTopics = Sort(topics);
+            currentPage = 1;
+            StateHasChanged();
+        }
     }
 }

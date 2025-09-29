@@ -1,15 +1,49 @@
 ﻿@inherits LayoutComponentBase
+@inject IJSRuntime JS
 
-<div class="sidebar">
-    <NavMenu />
-</div>
+<nav class="navbar navbar-expand-lg sticky-top navbar-blur ht-glass">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/"><i class="bi bi-fire text-danger me-1"></i>HotTrend</a>
 
-<div class="main">
-    <div class="top-row px-4">
-        <a href="https://docs.microsoft.com/aspnet/" target="_blank">About</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div id="navMain" class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="">Trang chủ</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="trending">Đang hot</NavLink>
+                </li>
+            </ul>
+
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-secondary" href="https://news.ycombinator.com/" target="_blank">
+                    <i class="bi bi-h-circle me-1"></i>HN
+                </a>
+                <button class="btn btn-sm btn-outline-light" @onclick="ToggleTheme">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
+            </div>
+        </div>
     </div>
+</nav>
 
-    <div class="content px-4">
-        @Body
+<main class="container py-4">
+    @Body
+</main>
+
+<footer class="border-top py-4 mt-5">
+    <div class="container small text-secondary d-flex justify-content-between">
+        <span>© @DateTime.Now.Year HotTrend</span>
     </div>
-</div>
+</footer>
+
+@code{
+    private async Task ToggleTheme()
+    {
+        await JS.InvokeVoidAsync("toggleTheme");
+    }
+}
