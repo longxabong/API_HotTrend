@@ -22,7 +22,7 @@ namespace SocialMediaTrends.Services
             var topIds = await _http.GetFromJsonAsync<List<int>>(
                 "https://hacker-news.firebaseio.com/v0/topstories.json");
 
-            // lấy hết, không cắt 10 nữa
+
             var tasks = topIds.Select(async id =>
             {
                 var item = await _http.GetFromJsonAsync<HackerNewsTopic>(
